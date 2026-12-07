@@ -72,10 +72,32 @@ public class HelpRequestService : IHelpRequestService
             })
             .ToListAsync();
 
-    public async Task AddAsync(HelpRequest request)
+    public async Task CreateAsync(RequestsCreateDto dto)
     {
+        var request = new HelpRequest
+        {
+            Title = dto.Title.Trim(),
+            Cabinet = dto.Cabinet.Trim(),
+            Description = dto.Description.Trim(),
+            Priority = dto.Priority,
+            Status = dto.Status,
+            DepartmentId = dto.DepartmentId,
+            TechnicianId = dto.TechnicianId
+        };
+
         _context.HelpRequests.Add(request);
         await _context.SaveChangesAsync();
+    }
+
+    public Task<bool> ExistsActiveRequestAsync(string title, string cabinet)
+    {
+        var normalizedTitle = title.Trim();
+        var normalizedCabinet = cabinet.Trim();
+
+        return _context.HelpRequests.AnyAsync(r =>
+            r.Title == normalizedTitle &&
+            r.Cabinet == normalizedCabinet &&
+            r.Status != "Решена");
     }
 
     public async Task UpdateAsync(HelpRequest request)
