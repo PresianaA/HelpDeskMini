@@ -10,7 +10,8 @@ public interface IHelpRequestService
     Task<HelpRequest?> GetByIdAsync(int id);
     Task<List<SelectOptionDto>> GetDepartmentsAsync();
     Task<List<SelectOptionDto>> GetTechniciansAsync();
-    Task AddAsync(HelpRequest request);
+    Task CreateAsync(RequestsCreateDto dto);
+    Task<bool> ExistsActiveRequestAsync(string title, string cabinet);
     Task UpdateAsync(HelpRequest request);
     Task DeleteAsync(int id);
 }
