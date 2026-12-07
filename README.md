@@ -46,6 +46,13 @@ Update-Database -Project HelpDeskMini.Data -StartupProject HelpDeskMini.Web
 - В `HelpDeskMini.Web/Models/Requests` е създаден `RequestsIndexViewModel` с колекция `Requests`, `Search` и `Status`.
 - `_ViewImports.cshtml` и `Views/Requests/Index.cshtml` са обновени да използват `RequestsIndexViewModel`, да показват идентификатора (`#`) и полетата на заявката, както и съобщение при празен списък.
 
+## Етап 6. Създаване на записи с DTO и ViewModel, валидация и AutoMapper
+
+- В `HelpDeskMini.Web/Models/Requests` е създаден `RequestsCreateViewModel` с атрибути за валидация (`Required`, `StringLength`, `MaxLength`, `Range`, `RegularExpression`, `Display`) и собствен сървърен атрибут `MinimumWordsAttribute` в `HelpDeskMini.Web/Validation/RequestValidations`.
+- В `HelpDeskMini.Services/DTOs/Requests` е създаден `RequestsCreateDto`, а `IHelpRequestService` предоставя `CreateAsync(RequestsCreateDto)` и проверка в базата `ExistsActiveRequestAsync(string title, string cabinet)`.
+- В `HelpDeskMini.Web/Mappings/WebProfile.cs` е конфигуриран AutoMapper профил (`CreateMap<RequestsCreateDto, RequestsCreateViewModel>().ReverseMap()`), регистриран чрез `AddAutoMapper` в `Program.cs` и инжектиран чрез `IMapper` в `RequestsController`.
+- В `Program.cs` е активирана глобалната CSRF защита с `AutoValidateAntiforgeryTokenAttribute`, а `Views/Requests/Create.cshtml` използва `asp-for`, `asp-validation-for`, `asp-validation-summary="ModelOnly"` и `_ValidationScriptsPartial`.
+
 ### Зависимости между проектите
 
 | Проект | Зависи от | Предназначение |
