@@ -39,6 +39,13 @@ Update-Database -Project HelpDeskMini.Data -StartupProject HelpDeskMini.Web
 - Контролерът извиква интерфейса чрез constructor injection.
 - В `Program.cs` услугата се регистрира с `AddScoped`.
 
+## Етап 5. Модели за пренос на данни и модели за формуляри (DTO и ViewModel)
+
+- В `HelpDeskMini.Services/DTOs/Requests` е създаден `RequestsIndexDto` с `Id`, `Title`, `Cabinet`, `Priority`, `Status`, `DepartmentName` и `TechnicianName`, както и `SelectOptionDto` в `HelpDeskMini.Services/DTOs/Common`.
+- `IHelpRequestService.GetAllAsync` и реализацията в `HelpRequestService` връщат `Task<List<RequestsIndexDto>>`, като използват LINQ `Select` за извличане само на необходимите полета (вкл. името на отдела и техника).
+- В `HelpDeskMini.Web/Models/Requests` е създаден `RequestsIndexViewModel` с колекция `Requests`, `Search` и `Status`.
+- `_ViewImports.cshtml` и `Views/Requests/Index.cshtml` са обновени да използват `RequestsIndexViewModel`, да показват идентификатора (`#`) и полетата на заявката, както и съобщение при празен списък.
+
 ### Зависимости между проектите
 
 | Проект | Зависи от | Предназначение |
