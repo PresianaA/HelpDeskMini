@@ -1,5 +1,7 @@
 using HelpDeskMini.Data;
 using HelpDeskMini.Data.Entities;
+using HelpDeskMini.Services.DTOs.Common;
+using HelpDeskMini.Services.DTOs.Requests;
 using HelpDeskMini.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,22 +11,38 @@ public class HelpRequestService : IHelpRequestService
 {
     private readonly AppDbContext _context;
 
-    public HelpRequestService(AppDbContext context) { _context = context; }
-
-    public async Task<List<HelpRequest>> GetAllAsync(string? search, string? status)
+    public HelpRequestService(AppDbContext context)
     {
-        IQueryable<HelpRequest> query = _context.HelpRequests
-            .AsNoTracking()
-            .Include(x => x.Department)
-            .Include(x => x.Technician);
+        _context = context;
+    }
+
+    public async Task<List<RequestsIndexDto>> GetAllAsync(string? search, string? status)
+    {
+        IQueryable<HelpRequest> query = _context.HelpRequests.AsNoTracking();
 
         if (!string.IsNullOrWhiteSpace(search))
+        {
             query = query.Where(x => x.Title.Contains(search));
+        }
 
         if (!string.IsNullOrWhiteSpace(status))
+        {
             query = query.Where(x => x.Status == status);
+        }
 
-        return await query.OrderByDescending(x => x.Id).ToListAsync();
+        return await query
+            .OrderByDescending(x => x.Id)
+            .Select(r => new RequestsIndexDto
+            {
+                Id = r.Id,
+                Title = r.Title,
+                Cabinet = r.Cabinet,
+                Priority = r.Priority,
+                Status = r.Status,
+                DepartmentName = r.Department != null ? r.Department.Name : null,
+                TechnicianName = r.Technician != null ? r.Technician.FullName : null
+            })
+            .ToListAsync();
     }
 
     public Task<HelpRequest?> GetByIdAsync(int id) => _context.HelpRequests
@@ -32,11 +50,27 @@ public class HelpRequestService : IHelpRequestService
         .Include(x => x.Technician)
         .FirstOrDefaultAsync(x => x.Id == id);
 
-    public Task<List<Department>> GetDepartmentsAsync() =>
-        _context.Departments.AsNoTracking().OrderBy(x => x.Name).ToListAsync();
+    public Task<List<SelectOptionDto>> GetDepartmentsAsync() =>
+        _context.Departments
+            .AsNoTracking()
+            .OrderBy(x => x.Name)
+            .Select(d => new SelectOptionDto
+            {
+                Id = d.Id,
+                Name = d.Name
+            })
+            .ToListAsync();
 
-    public Task<List<Technician>> GetTechniciansAsync() =>
-        _context.Technicians.AsNoTracking().OrderBy(x => x.FullName).ToListAsync();
+    public Task<List<SelectOptionDto>> GetTechniciansAsync() =>
+        _context.Technicians
+            .AsNoTracking()
+            .OrderBy(x => x.FullName)
+            .Select(t => new SelectOptionDto
+            {
+                Id = t.Id,
+                Name = t.FullName
+            })
+            .ToListAsync();
 
     public async Task AddAsync(HelpRequest request)
     {
