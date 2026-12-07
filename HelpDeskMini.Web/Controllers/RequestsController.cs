@@ -1,5 +1,6 @@
 using HelpDeskMini.Data.Entities;
 using HelpDeskMini.Services.Interfaces;
+using HelpDeskMini.Web.Models.Requests;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
@@ -12,10 +13,14 @@ public class RequestsController : Controller
 
     public async Task<IActionResult> Index(string? search, string? status)
     {
-        var requests = await _service.GetAllAsync(search, status);
-        ViewBag.Search = search;
-        ViewBag.Status = status;
-        return View(requests);
+        var vm = new RequestsIndexViewModel
+        {
+            Requests = await _service.GetAllAsync(search, status),
+            Search = search,
+            Status = status
+        };
+
+        return View(vm);
     }
 
     public async Task<IActionResult> Details(int id)
@@ -97,7 +102,7 @@ public class RequestsController : Controller
     private async Task LoadSelectionsAsync(int? departmentId = null, int? technicianId = null)
     {
         ViewBag.Departments = new SelectList(await _service.GetDepartmentsAsync(), "Id", "Name", departmentId);
-        ViewBag.Technicians = new SelectList(await _service.GetTechniciansAsync(), "Id", "FullName", technicianId);
+        ViewBag.Technicians = new SelectList(await _service.GetTechniciansAsync(), "Id", "Name", technicianId);
     }
 
     private void ValidateChoices(HelpRequest request)
