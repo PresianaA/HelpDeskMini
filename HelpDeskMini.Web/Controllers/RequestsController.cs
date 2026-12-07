@@ -1,4 +1,6 @@
+using AutoMapper;
 using HelpDeskMini.Data.Entities;
+using HelpDeskMini.Services.DTOs.Requests;
 using HelpDeskMini.Services.Interfaces;
 using HelpDeskMini.Web.Models.Requests;
 using Microsoft.AspNetCore.Mvc;
@@ -9,7 +11,13 @@ namespace HelpDeskMini.Web.Controllers;
 public class RequestsController : Controller
 {
     private readonly IHelpRequestService _service;
-    public RequestsController(IHelpRequestService service) { _service = service; }
+    private readonly IMapper _mapper;
+
+    public RequestsController(IHelpRequestService service, IMapper mapper)
+    {
+        _service = service;
+        _mapper = mapper;
+    }
 
     public async Task<IActionResult> Index(string? search, string? status)
     {
@@ -33,20 +41,30 @@ public class RequestsController : Controller
     public async Task<IActionResult> Create()
     {
         await LoadSelectionsAsync();
-        return View(new HelpRequest());
+        return View(new RequestsCreateViewModel());
     }
 
     [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(HelpRequest request)
+    public async Task<IActionResult> Create(RequestsCreateViewModel model)
     {
-        ValidateChoices(request);
         if (!ModelState.IsValid)
         {
-            await LoadSelectionsAsync(request.DepartmentId, request.TechnicianId);
-            return View(request);
+            await LoadSelectionsAsync(model.DepartmentId, model.TechnicianId);
+            return View(model);
         }
-        await _service.AddAsync(request);
+
+        if (await _service.ExistsActiveRequestAsync(model.Title, model.Cabinet))
+        {
+            ModelState.AddModelError(
+                string.Empty,
+                "Вече съществува активна заявка със същото заглавие за този кабинет.");
+            await LoadSelectionsAsync(model.DepartmentId, model.TechnicianId);
+            return View(model);
+        }
+
+        var dto = _mapper.Map<RequestsCreateDto>(model);
+        await _service.CreateAsync(dto);
+
         return RedirectToAction(nameof(Index));
     }
 
@@ -60,7 +78,6 @@ public class RequestsController : Controller
     }
 
     [HttpPost]
-    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, HelpRequest request)
     {
         if (id != request.Id) return NotFound();
@@ -92,7 +109,6 @@ public class RequestsController : Controller
     }
 
     [HttpPost, ActionName("Delete")]
-    [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
         await _service.DeleteAsync(id);
